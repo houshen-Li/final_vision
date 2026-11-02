@@ -5,10 +5,10 @@
 #include<image_transport/image_transport.h>
 #include<cv_bridge/cv_bridge.h>
 #include<opencv2/core.hpp>
-
+#include"ft_detector/Detector.hpp"
 class Input_img{
 public:
-    Input_img():nh(),nnh("~"),it_(nh){
+    Input_img():nh(),nnh("~"),it_(nh),detecotr_(){
         std::string camera_info_topic;
         int queue_size;
         nnh.param<std::string>("camera_info_topic",camera_info_topic,"/hk_camera/camera_info");
@@ -18,7 +18,7 @@ public:
         std::string image_topic;
         nnh.param<std::string>("image_topic",image_topic,"/hk_camera/image_raw");
         image_sub_=it_.subscribe(image_topic,queue_size,&Input_img::ImageCallback,this,image_transport::TransportHints("compressed",ros::TransportHints(),nnh));
-        image_pub_=it_.advertise("/src/image",queue_size);
+        image_pub_=it_.advertise("/ft/debug/image",queue_size);
         
     }
 private:
@@ -37,16 +37,18 @@ private:
 
     void ImageCallback(const sensor_msgs::Image::ConstPtr&msg){
         try{
-            //将解压缩后的照片转换成RGB格式
-            const cv_bridge::CvImageConstPtr cv_image=cv_bridge::toCvShare(msg,sensor_msgs::image_encodings::RGB8);
+            //将解压缩后的照片转换成BGR格式
+            const cv_bridge::CvImageConstPtr cv_image=cv_bridge::toCvShare(msg,sensor_msgs::image_encodings::BGR8);
             const cv::Mat&image=cv_image->image;
-
-            image_pub_.publish(msg);
 
             //保留header.stamp 和 header.frame_id
             const std_msgs::Header&header=cv_image->header;
 
-        }
+            //检测装甲板
+            cv::Mat src=image.clone();
+            detecotr_.main_(src);
+            image_pub_.publish(cv_bridge::CvImage(msg->header,sensor_msgs::image_encodings::BGR8,src).toImageMsg());
+    }
         catch(const cv_bridge::Exception& e){
             ROS_ERROR("cv_bridge error: %s", e.what());
         }
@@ -59,6 +61,7 @@ private:
     image_transport::Publisher image_pub_;
     ros::Subscriber camera_info_sub_;
     sensor_msgs::CameraInfoConstPtr camera_info_;
+    Detector detecotr_;
     
 };
 
