@@ -174,60 +174,50 @@ bool Detector::is_pair(const LightInfo& left,const LightInfo& right,bool& is_lar
 
     return false;
 }
-void Detector::main_(cv::Mat&img){
-    //清空每帧的装甲板结果
-    this->armors_.clear();
-    cv::Mat result=img.clone();  
-    for(TargetColor color :{TargetColor::RED, TargetColor::BLUE}){
-      
-        cv::Mat binary=process_img(result,color);
+void Detector::detect_armor(cv::Mat&img,TargetColor color){
+    cv::Mat binary=process_img(img,color);
 
-        std::vector<std::vector<cv::Point>>lights=detect_light(binary);
-        std::vector<LightInfo>infos;
-        for(auto&l:lights){
-            cv::RotatedRect rrct=cv::minAreaRect(l);
-            infos.push_back(make_light(rrct));
-        }
-        for (size_t i = 0; i < infos.size(); ++i){
-            for (size_t j = i + 1; j < infos.size(); ++j){
-                bool is_large = false;
+    std::vector<std::vector<cv::Point>>lights=detect_light(binary);
+    std::vector<LightInfo>infos;
+    for(auto&l:lights){
+        cv::RotatedRect rrct=cv::minAreaRect(l);
+        infos.push_back(make_light(rrct));
+    }
+    for (size_t i = 0; i < infos.size(); ++i){
+        for (size_t j = i + 1; j < infos.size(); ++j){
+            bool is_large = false;
 
-                if (!is_pair(infos[i], infos[j], is_large))
-                    continue;
-
-                // 通过几何筛选，得到一个候选装甲板
-                //测试可去
-                /*std::cout << "候选配对: " << i << " - " << j
-                        << (is_large ? " large" : " small")
-                        << '\n';
-                cv::line(img,infos[i].top,infos[j].top,cv::Scalar(0,255,0),2);
-                cv::line(img,infos[i].bottom,infos[j].bottom,cv::Scalar(0,255,0),2);*/
-                
-                Armor a;
-                a.left_light=infos[i];
-                a.right_light=infos[j];
-                a.is_large=is_large;
-                a.color=color;
-                this->armors_.push_back(a);
-                // 这里先保存候选，之后统一处理共用灯条的冲突
-            }
-        }
-        for(auto&a:armors_){
-            cv::line(img,a.left_light.top,a.right_light.top,cv::Scalar(0,255,0),2);
-            cv::line(img,a.left_light.bottom,a.right_light.bottom,cv::Scalar(0,255,0),2);
-        }
-        //测试可去
-        for(int i=0;i<lights.size();i++){
-            cv::RotatedRect rrect=cv::minAreaRect(lights[i]);
-            cv::Point2f points[4];
-            rrect.points(points);
-            for (int i = 0; i < 4; ++i)
-            {
-                cv::line(img, points[i], points[(i + 1) % 4],cv::Scalar(255, 0, 255), 1);
-            }
+            if (!is_pair(infos[i], infos[j], is_large)) continue;
+            Armor a;
+            a.left_light=infos[i];
+            a.right_light=infos[j];
+            a.is_large=is_large;
+            a.color=color;
+            this->armors_.push_back(a);
+            // 这里先保存候选，之后统一处理共用灯条的冲突
         }
     }
+}
+void Detector::main_(cv::Mat&img,const std::string color_type){
+    //清空每帧的装甲板结果
+    this->armors_.clear();
+    //选择识别的灯条颜色
+    if(color_type=="both"){  
+        for(TargetColor color :{TargetColor::RED, TargetColor::BLUE}){
 
+            detect_armor(img,color);
+        }
+    }
+    else if(color_type=="blue"){
+        detect_armor(img,TargetColor::BLUE);
+    }
+    else{
+        detect_armor(img,TargetColor::RED);
+    }
+    for(auto&a:armors_){
+        cv::line(img,a.left_light.top,a.right_light.top,cv::Scalar(0,255,0),2);
+        cv::line(img,a.left_light.bottom,a.right_light.bottom,cv::Scalar(0,255,0),2);
+    }
 }
 //test
 /*int main(){

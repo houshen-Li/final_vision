@@ -20,6 +20,8 @@ public:
         image_sub_=it_.subscribe(image_topic,queue_size,&Input_img::ImageCallback,this,image_transport::TransportHints("compressed",ros::TransportHints(),nnh));
         image_pub_=it_.advertise("/ft/debug/image",queue_size);
         
+        //检测的颜色
+        nnh.param<std::string>("color_type",color_type,"red");
     }
 private:
     //订阅"/hk_camera/camera_info"，读取相机的参数
@@ -46,7 +48,7 @@ private:
 
             //检测装甲板
             cv::Mat src=image.clone();
-            detecotr_.main_(src);
+            detecotr_.main_(src,color_type);
             image_pub_.publish(cv_bridge::CvImage(msg->header,sensor_msgs::image_encodings::BGR8,src).toImageMsg());
     }
         catch(const cv_bridge::Exception& e){
@@ -62,6 +64,8 @@ private:
     ros::Subscriber camera_info_sub_;
     sensor_msgs::CameraInfoConstPtr camera_info_;
     Detector detecotr_;
+    std::string color_type;
+
     
 };
 
