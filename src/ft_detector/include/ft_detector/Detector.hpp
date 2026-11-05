@@ -1,5 +1,8 @@
+#pragma once
 #include<opencv2/opencv.hpp>
 #include<iostream>
+#include<ft_bringup/DetectorConfig.h>
+#include<dynamic_reconfigure/server.h>
 enum class TargetColor
 {
     RED,
@@ -22,8 +25,9 @@ struct Armor
 
 class Detector{
 public:
-    Detector()=default;
+    Detector();
     void main_(cv::Mat&img,const std::string color_type);
+    std::vector<Armor>armors_;
 private:
     cv::Mat process_img(const cv::Mat&img,TargetColor color);
     bool is_light(const std::vector<cv::Point>&contour);
@@ -31,7 +35,8 @@ private:
     LightInfo make_light(const cv::RotatedRect& rect);
     bool is_pair(const LightInfo& left, const LightInfo& right,bool& is_large);
     void detect_armor(cv::Mat&img,TargetColor color);
-    std::vector<Armor>armors_;
+    bool has_white_between(const cv::Mat& white_mask,const LightInfo& left,const LightInfo& right);
+    dynamic_reconfigure::Server<ft_bringup::DetectorConfig>config_server_;
 };
 
 

@@ -1,17 +1,96 @@
 #include"ft_detector/Detector.hpp"
 #include <algorithm>
 #include <cmath>
-//图片显示偏黄色
-cv::Scalar LOWER_1(0,100,100);
-cv::Scalar UPPER_1(10,255,255);
-cv::Scalar LOWER_2(170, 100, 100);
-cv::Scalar UPPER_2(179, 255, 255);
-cv::Scalar LOWER_YELLOW(20, 100, 100);
-cv::Scalar UPPER_YELLOW(35, 255, 255);
-//蓝色
-cv::Scalar LOWER_BLUE(90, 100, 100);
-cv::Scalar UPPER_BLUE(130, 255, 255);
+#include<ros/ros.h>
+//参数值
+// HSV 阈值
+cv::Scalar LOWER_RED_1;
+cv::Scalar UPPER_RED_1;
+cv::Scalar LOWER_RED_2;
+cv::Scalar UPPER_RED_2;
+cv::Scalar LOWER_YELLOW;
+cv::Scalar UPPER_YELLOW;
+cv::Scalar LOWER_BLUE;
+cv::Scalar UPPER_BLUE;
 
+// 形态学核
+int KERNEL_WIDTH;
+int KERNEL_HEIGHT;
+
+// 灯条筛选
+int MIN_CONTOUR_POINTS;
+double MIN_AREA;
+double MIN_LENGTH;
+double MIN_ASPECT_RATIO;
+double MAX_ASPECT_RATIO;
+double MAX_TILT_DEG;
+
+// 灯条配对
+double MIN_LENGTH_RATIO;
+double MAX_ANGLE_DIFF_DEG;
+double MAX_Y_OFFSET_RATIO;
+
+double SMALL_MIN_SPACING_RATIO;
+double SMALL_MAX_SPACING_RATIO;
+double LARGE_MIN_SPACING_RATIO;
+double LARGE_MAX_SPACING_RATIO;
+
+//构造函数读取yaml参数值
+Detector::Detector(){
+    ros::NodeHandle nnh("~");
+    //dynamic_reconfigure
+    config_server_.setCallback([this](ft_bringup::DetectorConfig& config, uint32_t){
+        // HSV：把三个整数重新组合成 cv::Scalar(H, S, V)
+        LOWER_RED_1 = cv::Scalar(
+            config.lower_red_1_h, config.lower_red_1_s, config.lower_red_1_v);
+        UPPER_RED_1 = cv::Scalar(
+            config.upper_red_1_h, config.upper_red_1_s, config.upper_red_1_v);
+
+        LOWER_RED_2 = cv::Scalar(
+            config.lower_red_2_h, config.lower_red_2_s, config.lower_red_2_v);
+        UPPER_RED_2 = cv::Scalar(
+            config.upper_red_2_h, config.upper_red_2_s, config.upper_red_2_v);
+
+        LOWER_YELLOW = cv::Scalar(
+            config.lower_yellow_h, config.lower_yellow_s, config.lower_yellow_v);
+        UPPER_YELLOW = cv::Scalar(
+            config.upper_yellow_h, config.upper_yellow_s, config.upper_yellow_v);
+
+        LOWER_BLUE = cv::Scalar(
+            config.lower_blue_h, config.lower_blue_s, config.lower_blue_v);
+        UPPER_BLUE = cv::Scalar(
+            config.upper_blue_h, config.upper_blue_s, config.upper_blue_v);
+
+        // 灯条筛选
+        MIN_AREA           = config.min_area;
+        MIN_LENGTH         = config.min_length;
+        MIN_ASPECT_RATIO   = config.min_aspect_ratio;
+        MAX_ASPECT_RATIO   = config.max_aspect_ratio;
+
+        // 灯条配对
+        MIN_LENGTH_RATIO        = config.min_length_ratio;
+        MAX_ANGLE_DIFF_DEG      = config.max_angle_diff_deg;
+        MAX_Y_OFFSET_RATIO      = config.max_y_offset_ratio;
+        SMALL_MIN_SPACING_RATIO = config.small_min_spacing_ratio;
+        SMALL_MAX_SPACING_RATIO = config.small_max_spacing_ratio;
+        LARGE_MIN_SPACING_RATIO = config.large_min_spacing_ratio;
+        LARGE_MAX_SPACING_RATIO = config.large_max_spacing_ratio;
+
+    });
+    //从yaml中读取一些较固定的值
+    // 形态学核
+    nnh.param<int>(
+        "morphology/kernel_width", KERNEL_WIDTH, 3);
+    nnh.param<int>(
+        "morphology/kernel_height", KERNEL_HEIGHT, 7);
+
+    // 灯条筛选
+    nnh.param<int>(
+        "light/min_contour_points", MIN_CONTOUR_POINTS, 3);
+    nnh.param<double>(
+        "light/max_tilt_deg", MAX_TILT_DEG, 30.0);
+
+}
 //图像预处理
 cv::Mat Detector::process_img(const cv::Mat&img,TargetColor color){
     //转hsv
@@ -19,8 +98,8 @@ cv::Mat Detector::process_img(const cv::Mat&img,TargetColor color){
     if(color==TargetColor::RED){
         cv::Mat hsv,mask1,mask2,mask3;
         cv::cvtColor(img,hsv,cv::COLOR_BGR2HSV);
-        cv::inRange(hsv,LOWER_1,UPPER_1,mask1);
-        cv::inRange(hsv,LOWER_2,UPPER_2,mask2);
+        cv::inRange(hsv,LOWER_RED_1,UPPER_RED_1,mask1);
+        cv::inRange(hsv,LOWER_RED_2,UPPER_RED_2,mask2);
         cv::inRange(hsv,LOWER_YELLOW,UPPER_YELLOW,mask3);
         cv::bitwise_or(mask1, mask2, binary);
         cv::bitwise_or(binary, mask3, binary);
@@ -31,19 +110,19 @@ cv::Mat Detector::process_img(const cv::Mat&img,TargetColor color){
         cv::inRange(hsv,LOWER_BLUE,UPPER_BLUE,binary);
     }
     //形态学操作
-    cv::Mat kernel=cv::getStructuringElement(cv::MORPH_RECT,cv::Size(3,7));
+    cv::Mat kernel=cv::getStructuringElement(cv::MORPH_RECT,cv::Size(KERNEL_WIDTH,KERNEL_HEIGHT));
     cv::morphologyEx(binary,binary,cv::MORPH_DILATE,kernel);
     return binary;
 }
 
-// 判断轮廓是否为候选灯条
+// 判断轮廓是否为候选灯条a
 bool Detector::is_light(const std::vector<cv::Point>& contour)
 {
-    if (contour.size() < 3)
+    if (contour.size() < MIN_CONTOUR_POINTS)
         return false;
 
     // 排除面积过小的噪点
-    if (cv::contourArea(contour) < 5.0)
+    if (cv::contourArea(contour) < MIN_AREA)
         return false;
 
     const cv::RotatedRect rect = cv::minAreaRect(contour);
@@ -55,13 +134,13 @@ bool Detector::is_light(const std::vector<cv::Point>& contour)
         std::min(rect.size.width, rect.size.height);
 
     // 排除退化轮廓和过短灯条
-    if (width <= 0.0f || length < 6.0f)
+    if (width <= 0.0f || length < MIN_LENGTH)
         return false;
 
     // 长宽比
     const float ratio = length / width;
 
-    if (ratio < 2.0f || ratio > 15.0f)
+    if (ratio < MIN_ASPECT_RATIO || ratio > MAX_ASPECT_RATIO)
         return false;
 
     cv::Point2f points[4];
@@ -78,7 +157,7 @@ bool Detector::is_light(const std::vector<cv::Point>& contour)
     const double tilt =std::atan2(std::abs(direction.x),std::abs(direction.y)) * 180.0 / CV_PI;
     //std::cout<<tilt<<std::endl;
 
-    return tilt <= 30.0;
+    return tilt <=MAX_TILT_DEG;
 }
 //储存light的信息
 LightInfo Detector::make_light(const cv::RotatedRect& rect){
@@ -128,22 +207,19 @@ std::vector<std::vector<cv::Point>>Detector::detect_light(cv::Mat&img){
 }
 //配对灯条
 bool Detector::is_pair(const LightInfo& left,const LightInfo& right,bool& is_large){
-    if (left.length <= 0 || right.length <= 0)
-        return false;
-
     // 1. 两根灯条长度应接近
     float length_ratio =
         std::min(left.length, right.length) /
         std::max(left.length, right.length);
 
-    if (length_ratio < 0.8f)
+    if (length_ratio <MIN_LENGTH_RATIO)
         return false;
 
     // 2. 两根灯条方向应接近
     float angle_diff = std::abs(left.angle - right.angle);
     angle_diff = std::min(angle_diff, 180.0f - angle_diff);
 
-    if (angle_diff > 10.0f)
+    if (angle_diff > MAX_ANGLE_DIFF_DEG)
         return false;
 
     float mean_length = (left.length + right.length) / 2.0f;
@@ -154,19 +230,19 @@ bool Detector::is_pair(const LightInfo& left,const LightInfo& right,bool& is_lar
         return false;
 
     // 3. 上下错位不能太大
-    if (std::abs(dy) / mean_length > 0.3f)
+    if (std::abs(dy) / mean_length > MAX_Y_OFFSET_RATIO)
         return false;
 
     // 4. 间距相对于灯条长度的比例
     float spacing_ratio = dx / mean_length;
 
-    if (spacing_ratio >= 1.5f && spacing_ratio <= 2.8f)
+    if (spacing_ratio >= SMALL_MIN_SPACING_RATIO && spacing_ratio <= SMALL_MAX_SPACING_RATIO)
     {
         is_large = false;
         return true;
     }
 
-    if (spacing_ratio >= 3.2f && spacing_ratio <= 4.5f)
+    if (spacing_ratio >= LARGE_MIN_SPACING_RATIO && spacing_ratio <= LARGE_MAX_SPACING_RATIO)
     {
         is_large = true;
         return true;
@@ -183,19 +259,44 @@ void Detector::detect_armor(cv::Mat&img,TargetColor color){
         cv::RotatedRect rrct=cv::minAreaRect(l);
         infos.push_back(make_light(rrct));
     }
-    for (size_t i = 0; i < infos.size(); ++i){
-        for (size_t j = i + 1; j < infos.size(); ++j){
+    struct Candidate{
+        size_t left;
+        size_t right;
+        bool is_large;
+    };
+
+    std::vector<Candidate> candidates;
+    std::vector<int> match_count(infos.size(), 0);
+
+    // 第一遍：收集通过几何的候选，统计每根灯条用了几次
+    for (size_t i = 0; i < infos.size(); ++i)
+    {
+        for (size_t j = i + 1; j < infos.size(); ++j)
+        {
             bool is_large = false;
 
-            if (!is_pair(infos[i], infos[j], is_large)) continue;
-            Armor a;
-            a.left_light=infos[i];
-            a.right_light=infos[j];
-            a.is_large=is_large;
-            a.color=color;
-            this->armors_.push_back(a);
-            // 这里先保存候选，之后统一处理共用灯条的冲突
+            if (!is_pair(infos[i], infos[j], is_large))
+                continue;
+
+            candidates.push_back({i, j, is_large});
+            ++match_count[i];
+            ++match_count[j];
         }
+    }
+
+    // 第二遍：只有左右两根灯条都恰好使用一次，才保存为装甲板
+    for (const auto& candidate : candidates)
+    {
+        if (match_count[candidate.left] > 1 ||
+            match_count[candidate.right] > 1)
+            continue;
+
+        Armor a;
+        a.left_light  = infos[candidate.left];
+        a.right_light = infos[candidate.right];
+        a.is_large    = candidate.is_large;
+        a.color       = color;
+        armors_.push_back(a);
     }
 }
 void Detector::main_(cv::Mat&img,const std::string color_type){
@@ -219,10 +320,3 @@ void Detector::main_(cv::Mat&img,const std::string color_type){
         cv::line(img,a.left_light.bottom,a.right_light.bottom,cv::Scalar(0,255,0),2);
     }
 }
-//test
-/*int main(){
-    cv::Mat src=cv::imread("/home/homework/final_vision_ws/sample_2.jpg");
-    Detector d(src);
-    d.main_(src);
-    cv::waitKey(0);
-}*/
