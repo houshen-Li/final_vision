@@ -29,6 +29,8 @@ hsv:
 
   blue_lower: [90, 100, 100]
   blue_upper: [130, 255, 255]
+  #blue_lower: [80, 30, 150]
+  #blue_upper: [120, 255, 255]
 
 # 形态学操作：当前使用矩形核膨胀
 morphology:
@@ -47,9 +49,8 @@ light:
 # 两根灯条配对
 armor:
   min_length_ratio: 0.8       # 短灯条长度 / 长灯条长度
-  max_angle_diff_deg: 5.0    # 两根灯条最大方向差，度
+  max_angle_diff_deg: 5.0     # 两根灯条最大方向差，度
   max_y_offset_ratio: 0.3     # 中心纵向差绝对值 / 平均灯条长度
-
   # 中心水平间距 / 平均灯条长度
   small_min_spacing_ratio: 1.5
   small_max_spacing_ratio: 2.8

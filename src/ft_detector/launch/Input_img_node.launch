@@ -13,6 +13,8 @@
         <param name="color_type" value="$(arg color_type)"/>
         <rosparam command="load" file="$(find ft_bringup)/config/param.yaml"/>
     </node>
+
+    <node pkg="ft_tracker" type="tracker_node" name="tracker" output="screen"/>
     <node pkg="rqt_image_view" type="rqt_image_view" name="rqt_image_view" output="screen"/>
 
 </launch>

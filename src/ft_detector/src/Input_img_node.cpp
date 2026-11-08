@@ -88,9 +88,9 @@ void Input_img::ImageCallback(const sensor_msgs::Image::ConstPtr&msg){
         cv::Mat rvec,tvec;
         ft_detection::DetectionFrame DetectionFrame_msg;
         if (camera_info_ && !camera_info_->header.frame_id.empty()){
-            DetectionFrame_msg.header.frame_id=camera_info_->header.frame_id;
             int id=0;
             DetectionFrame_msg.header=header;
+            DetectionFrame_msg.header.frame_id=camera_info_->header.frame_id;
             for(auto&armor:detecotr_.armors_){
                 id++;
                 //检测到装甲板就发图片和信息
