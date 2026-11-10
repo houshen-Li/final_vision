@@ -13,7 +13,6 @@ Input_img::Input_img():nh(),nnh("~"),it_(nh),detecotr_(),pnpsolve_(){
     
     //检测的颜色
     nnh.param<std::string>("color_type",color_type,"red");
-
     //从参数服务器中读取装甲板大小
     double small_w_;
     double small_h_;
@@ -23,10 +22,20 @@ Input_img::Input_img():nh(),nnh("~"),it_(nh),detecotr_(),pnpsolve_(){
     nnh.param<double>("small_h_",small_h_,125);
     nnh.param<double>("large_w_",large_w_,235);
     nnh.param<double>("large_h_",large_h_,127);
+    nnh.param<bool>("model",model,false);
     pnpsolve_.get_armor_param(small_w_,small_h_,large_w_,large_h_);
 
     //装甲板信息发布
     armor_msg_pub=nh.advertise<ft_detection::DetectionFrame>("/ft/detection",10);
+
+    //模型初始化
+    nnh.param<bool>("use_model",model,true);
+    if(model){
+        std::string model_path;
+        nnh.param<std::string>("model_path",model_path,"/home/vision_exam/nn_model/armor.onnx");
+        model_detector_ = std::make_unique<Detector_model>(model_path, color_type);
+    }
+    
 }
     //订阅"/hk_camera/camera_info"，读取相机的参数
 void Input_img::CameraInfoCallback(const sensor_msgs::CameraInfo::ConstPtr&msg){
@@ -82,7 +91,16 @@ void Input_img::ImageCallback(const sensor_msgs::Image::ConstPtr&msg){
 
         //检测装甲板
         cv::Mat src=image.clone();
-        detecotr_.main_(src,color_type);
+        //判断是用模型检测还是传统检测
+        std::vector<Armor> detected_armors;
+        if (model){
+            model_detector_->main_(src);
+            detected_armors=model_detector_->actual_armors;
+        }
+        else{
+            detecotr_.main_(src, color_type);
+            detected_armors = detecotr_.armors_;
+        }
 
         //解算pnp并发布信息
         cv::Mat rvec,tvec;
@@ -91,18 +109,26 @@ void Input_img::ImageCallback(const sensor_msgs::Image::ConstPtr&msg){
             int id=0;
             DetectionFrame_msg.header=header;
             DetectionFrame_msg.header.frame_id=camera_info_->header.frame_id;
-            for(auto&armor:detecotr_.armors_){
-                id++;
-                //检测到装甲板就发图片和信息
-                if(pnpsolve_.calculate_pose(armor,rvec,tvec)){
-                    
-                    ft_detection::Detection Detection_msg;
+            //传统检测
 
-                    pnpsolve_.draw_axes(src,rvec,tvec);
-                    geometry_msgs::TransformStamped tf_msg=pubish_armor_tf(rvec,tvec,header.stamp,camera_info_->header.frame_id,id);
-                    collect_ft_detection_msg(tf_msg,Detection_msg,armor,id);
-                    DetectionFrame_msg.detections.push_back(Detection_msg);
+            if(!model){
+                for(auto&armor:detected_armors){
+                    id++;
+                    //检测到装甲板就发图片和信息
+                    if(pnpsolve_.calculate_pose(armor,rvec,tvec)){
+                        
+                        ft_detection::Detection Detection_msg;
+
+                        pnpsolve_.draw_axes(src,rvec,tvec);
+                        geometry_msgs::TransformStamped tf_msg=pubish_armor_tf(rvec,tvec,header.stamp,camera_info_->header.frame_id,id);
+                        collect_ft_detection_msg(tf_msg,Detection_msg,armor,id);
+                        DetectionFrame_msg.detections.push_back(Detection_msg);
+                    }
+                    
                 }
+            }
+            //模型检测
+            else{
                 
             }
             //发布/ft/detection

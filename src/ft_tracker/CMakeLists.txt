@@ -13,6 +13,9 @@ find_package(catkin REQUIRED COMPONENTS
   std_msgs
   geometry_msgs
   ft_detection
+  visualization_msgs
+  dynamic_reconfigure
+  ft_bringup
 )
 find_package(OpenCV REQUIRED)
 ## System dependencies are found with CMake's conventions
@@ -107,7 +110,7 @@ find_package(OpenCV REQUIRED)
 catkin_package(
 #  INCLUDE_DIRS include
 #  LIBRARIES ft_tracker
-  CATKIN_DEPENDS roscpp rospy std_msgs geometry_msgs ft_detection
+  CATKIN_DEPENDS roscpp rospy std_msgs geometry_msgs ft_detection visualization_msgs
 #  DEPENDS system_lib
 
 )

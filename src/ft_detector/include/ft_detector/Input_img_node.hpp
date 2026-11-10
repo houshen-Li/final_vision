@@ -12,6 +12,8 @@
 #include<tf2/LinearMath/Quaternion.h>
 #include<tf2_ros/transform_broadcaster.h>
 #include<ft_detection/DetectionFrame.h>
+#include<ft_detector/model_detector.hpp>
+#include <memory>
 class Input_img{
 public:
     Input_img();
@@ -36,5 +38,7 @@ private:
     std::string color_type;
     PnpSolve pnpsolve_;
     ros::Publisher armor_msg_pub;
+    bool model;
+    std::unique_ptr<Detector_model> model_detector_;
     
 };

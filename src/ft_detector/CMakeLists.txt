@@ -19,6 +19,7 @@ find_package(catkin REQUIRED COMPONENTS
   dynamic_reconfigure
 )
 find_package(OpenCV REQUIRED)
+find_package(OpenVINO REQUIRED COMPONENTS Runtime)
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
 
@@ -141,7 +142,13 @@ include_directories(
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
 # add_executable(${PROJECT_NAME}_node src/ft_detector_node.cpp)
-add_executable(Input_img_node src/Input_img_node.cpp src/Detector.cpp src/PnpSolve.cpp)
+add_executable(
+  Input_img_node 
+  src/Input_img_node.cpp 
+  src/Detector.cpp 
+  src/PnpSolve.cpp
+  src/model_detector.cpp
+)
 
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
@@ -161,6 +168,7 @@ add_dependencies(Input_img_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXP
 target_link_libraries(Input_img_node
   ${catkin_LIBRARIES}
   ${OpenCV_LIBRARIES}
+  openvino::runtime
 )
 
 #############

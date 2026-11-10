@@ -61,7 +61,9 @@
   <depend>geometry_msgs</depend>
   <depend>libopencv-dev</depend>
   <depend>ft_detection</depend>
-
+  <depend>visualization_msgs</depend>
+  <depend>dynamic_reconfigure</depend>
+  <depend>ft_bringup</depend>
 
   <!-- The export tag contains other, unspecified, tags -->
   <export>

@@ -11,10 +11,12 @@
         <param name="queue_size" value="1"/>
         <param name="image_transport" value="compressed"/>
         <param name="color_type" value="$(arg color_type)"/>
-        <rosparam command="load" file="$(find ft_bringup)/config/param.yaml"/>
+        <rosparam command="load" file="$(find ft_bringup)/config/detector.yaml"/>
     </node>
 
-    <node pkg="ft_tracker" type="tracker_node" name="tracker" output="screen"/>
+    <node pkg="ft_tracker" type="tracker_node" name="tracker" output="screen">
+        <rosparam command="load" file="$(find ft_bringup)/config/tracker.yaml"/>
+    </node>
     <node pkg="rqt_image_view" type="rqt_image_view" name="rqt_image_view" output="screen"/>
 
 </launch>
