@@ -64,7 +64,10 @@
   <depend>visualization_msgs</depend>
   <depend>dynamic_reconfigure</depend>
   <depend>ft_bringup</depend>
-
+  <depend>sensor_msgs</depend>
+  <depend>image_transport</depend>
+  <depend>cv_bridge</depend>
+  <build_depend>eigen</build_depend>
   <!-- The export tag contains other, unspecified, tags -->
   <export>
     <!-- Other tools can request additional information be placed here -->

@@ -10,10 +10,11 @@ color_type: "red"
 # PnP 模型尺寸，输入单位：mm
 # 注意：使用灯条端点时，宽高应分别对应灯条中心距和灯条长度。
 # 以下仅保留当前代码的数值，需要确认是否与选用的点对应。
-small_w_: 120.0
-small_h_: 125.0
-large_w_: 235.0
-large_h_: 127.0
+small_w_: 135.0
+small_h_: 55.0
+large_w_: 255.0
+large_h_: 55.0
+is_large: true
 
 # HSV 阈值：[H, S, V]
 hsv:

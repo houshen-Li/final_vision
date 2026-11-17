@@ -2,6 +2,8 @@
 #include"ft_detector/Detector.hpp"
 #include<openvino/openvino.hpp>
 #include<opencv2/opencv.hpp>
+#include"ft_bringup/ModelDetectorConfig.h"
+#include<dynamic_reconfigure/server.h>
 struct Armor_model
 {
     int color_index;
@@ -27,7 +29,8 @@ private:
     int left_,top_;
     double scale_;
     std::vector<Armor_model>armors;
-    
+    dynamic_reconfigure::Server<ft_bringup::ModelDetectorConfig>config_server_;
+
     cv::Mat process_img(cv::Mat&img);
     void infer_(cv::Mat&img);
     void draw(cv::Mat&img);

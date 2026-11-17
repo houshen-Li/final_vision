@@ -4,9 +4,7 @@
 #include <limits>
 #include <stdexcept>
 
-Tracker::Tracker()
-    : nh(), nnh("~"), kf_(6, 3)
-{
+Tracker::Tracker(): nh(), nnh("~"), kf_(6, 3){
     std::string sub_topic;
     std::string pub_topic;
     int queue_size;
@@ -26,7 +24,10 @@ Tracker::Tracker()
         measurement_std_ = config.measurement_std;
         acceleration_std_ = config.acceleration_std;
         flight_time_ = config.flight_time;
-
+        //xyz
+        measurement_std_x_ = config.measurement_std_x;
+        measurement_std_y_ = config.measurement_std_y;
+        measurement_std_z_ = config.measurement_std_z;
         // R 原本只在初始化轨迹时设置。
         // 这里同步更新，保证调整后当前轨迹也立即生效。
         cv::setIdentity(kf_.measurementNoiseCov,cv::Scalar(measurement_std_ * measurement_std_));
@@ -56,7 +57,16 @@ void Tracker::init_filter(const ft_detection::Detection& detection,const ros::Ti
     const float variance = static_cast<float>(measurement_std_ * measurement_std_);
 
     // R：测量噪声协方差
-    cv::setIdentity(kf_.measurementNoiseCov,cv::Scalar(variance));
+    //cv::setIdentity(kf_.measurementNoiseCov,cv::Scalar(variance));
+    auto& R = kf_.measurementNoiseCov;
+    /*R.setTo(0);
+    R.at<float>(0, 0) = measurement_std_x_ * measurement_std_x_;
+    R.at<float>(1, 1) = measurement_std_y_ * measurement_std_y_;
+    R.at<float>(2, 2) = measurement_std_z_ * measurement_std_z_;*/
+    R = (cv::Mat_<float>(3, 3) <<
+     3.47861064e-6f, -2.00715408e-6f,  2.85712333e-5f,
+    -2.00715408e-6f,  3.65913798e-6f, -3.80809320e-5f,
+     2.85712333e-5f, -3.80809320e-5f,  5.90270482e-4f);
 
     // P：初始估计误差协方差
     kf_.errorCovPost = cv::Mat::zeros(6, 6, CV_32F);
@@ -75,8 +85,7 @@ void Tracker::init_filter(const ft_detection::Detection& detection,const ros::Ti
     has_track_ = true;
 }
 
-void Tracker::predict_filter(float dt)
-{
+void Tracker::predict_filter(float dt){
     // F：匀速运动模型
     kf_.transitionMatrix = cv::Mat::eye(6, 6, CV_32F);
 

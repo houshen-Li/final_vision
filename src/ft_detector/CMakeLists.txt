@@ -148,6 +148,7 @@ add_executable(
   src/Detector.cpp 
   src/PnpSolve.cpp
   src/model_detector.cpp
+  src/classify_number.cpp
 )
 
 ## Rename C++ executable without prefix

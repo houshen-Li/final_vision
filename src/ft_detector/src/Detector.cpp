@@ -36,7 +36,7 @@ double LARGE_MIN_SPACING_RATIO;
 double LARGE_MAX_SPACING_RATIO;
 
 //构造函数读取yaml参数值
-Detector::Detector(){
+Detector::Detector():classify(){
     ros::NodeHandle nnh("~");
     //dynamic_reconfigure
     config_server_.setCallback([this](ft_bringup::DetectorConfig& config, uint32_t){
@@ -79,16 +79,12 @@ Detector::Detector(){
     });
     //从yaml中读取一些较固定的值
     // 形态学核
-    nnh.param<int>(
-        "morphology/kernel_width", KERNEL_WIDTH, 3);
-    nnh.param<int>(
-        "morphology/kernel_height", KERNEL_HEIGHT, 7);
+    nnh.param<int>("morphology/kernel_width", KERNEL_WIDTH, 3);
+    nnh.param<int>("morphology/kernel_height", KERNEL_HEIGHT, 7);
 
     // 灯条筛选
-    nnh.param<int>(
-        "light/min_contour_points", MIN_CONTOUR_POINTS, 3);
-    nnh.param<double>(
-        "light/max_tilt_deg", MAX_TILT_DEG, 30.0);
+    nnh.param<int>("light/min_contour_points", MIN_CONTOUR_POINTS, 3);
+    nnh.param<double>("light/max_tilt_deg", MAX_TILT_DEG, 30.0);
 
 }
 //图像预处理
@@ -233,17 +229,19 @@ bool Detector::is_pair(const LightInfo& left,const LightInfo& right,bool& is_lar
     if (std::abs(dy) / mean_length > MAX_Y_OFFSET_RATIO)
         return false;
 
-    // 4. 间距相对于灯条长度的比例
+    // 4. 排除小干扰
+    if(mean_length*dx<1000)
+        return false;
+    
+    // 5. 间距相对于灯条长度的比例
     float spacing_ratio = dx / mean_length;
 
-    if (spacing_ratio >= SMALL_MIN_SPACING_RATIO && spacing_ratio <= SMALL_MAX_SPACING_RATIO)
-    {
+    if (spacing_ratio >= SMALL_MIN_SPACING_RATIO && spacing_ratio <= SMALL_MAX_SPACING_RATIO){
         is_large = false;
         return true;
     }
 
-    if (spacing_ratio >= LARGE_MIN_SPACING_RATIO && spacing_ratio <= LARGE_MAX_SPACING_RATIO)
-    {
+    if (spacing_ratio >= LARGE_MIN_SPACING_RATIO && spacing_ratio <= LARGE_MAX_SPACING_RATIO){
         is_large = true;
         return true;
     }
@@ -296,8 +294,11 @@ void Detector::detect_armor(cv::Mat&img,TargetColor color){
         a.right_light = infos[candidate.right];
         a.is_large    = candidate.is_large;
         a.color       = color;
+        
+        if(!classify.classify_number(img,a))continue;
         armors_.push_back(a);
     }
+    //第三遍：识别装甲板上的数字
 }
 void Detector::main_(cv::Mat&img,const std::string color_type){
     //清空每帧的装甲板结果

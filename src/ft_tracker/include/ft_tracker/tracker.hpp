@@ -63,4 +63,8 @@ private:
     double measurement_std_;
     double acceleration_std_;
     double flight_time_;
+    //xyz
+    double measurement_std_x_;
+    double measurement_std_y_;
+    double measurement_std_z_;
 };

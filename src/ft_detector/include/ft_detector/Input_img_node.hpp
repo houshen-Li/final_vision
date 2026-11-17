@@ -34,7 +34,7 @@ private:
     sensor_msgs::CameraInfoConstPtr camera_info_;
     tf2_ros::TransformBroadcaster tf_broadcaster_;
 
-    Detector detecotr_;
+    std::unique_ptr<Detector> detector_;
     std::string color_type;
     PnpSolve pnpsolve_;
     ros::Publisher armor_msg_pub;

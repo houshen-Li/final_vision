@@ -16,8 +16,12 @@ find_package(catkin REQUIRED COMPONENTS
   visualization_msgs
   dynamic_reconfigure
   ft_bringup
+  image_transport
+  sensor_msgs
+  cv_bridge
 )
 find_package(OpenCV REQUIRED)
+find_package(Eigen3 REQUIRED NO_MODULE)
 ## System dependencies are found with CMake's conventions
 # find_package(Boost REQUIRED COMPONENTS system)
 
@@ -111,6 +115,7 @@ catkin_package(
 #  INCLUDE_DIRS include
 #  LIBRARIES ft_tracker
   CATKIN_DEPENDS roscpp rospy std_msgs geometry_msgs ft_detection visualization_msgs
+  image_transport sensor_msgs cv_bridge
 #  DEPENDS system_lib
 
 )
@@ -143,7 +148,11 @@ include_directories(
 ## The recommended prefix ensures that target names across packages don't collide
 # add_executable(${PROJECT_NAME}_node src/ft_tracker_node.cpp)
 add_executable(tracker_node src/tracker.cpp)
-
+add_executable(tracker_debug src/track_node.cpp)
+add_executable(ekf_track_node
+  src/ekf_tracker_node.cpp
+  src/ekf.cpp
+)
 ## Rename C++ executable without prefix
 ## The above recommended prefix causes long target names, the following renames the
 ## target back to the shorter version for ease of user use
@@ -154,7 +163,8 @@ add_executable(tracker_node src/tracker.cpp)
 ## same as for the library above
 # add_dependencies(${PROJECT_NAME}_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 add_dependencies(tracker_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
-
+add_dependencies(tracker_debug ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
+add_dependencies(ekf_track_node ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
 ## Specify libraries to link a library or executable target against
 # target_link_libraries(${PROJECT_NAME}_node
 #   ${catkin_LIBRARIES}
@@ -163,7 +173,15 @@ target_link_libraries(tracker_node
   ${catkin_LIBRARIES}
   ${OpenCV_LIBRARIES}
 )
-
+target_link_libraries(tracker_debug
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBRARIES}
+)
+target_link_libraries(ekf_track_node
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBRARIES}
+  Eigen3::Eigen
+)
 #############
 ## Install ##
 #############

@@ -1,8 +1,11 @@
 #include"ft_detector/model_detector.hpp"
-double COLOR_SCORE=0.5;
-double ARMOR_SCORE=0.5;
-double SCOR_THRESHOD=0.3;
-double NMS_THRESHOD=0.5;
+double COLOR_SCORE;
+double ARMOR_SCORE;
+double SCOR_THRESHOD;
+double NMS_THRESHOD;
+
+double SMALL_MIN_RATIO;
+double SMALL_MAX_RATIO;
 Detector_model::Detector_model(const std::string model_path,const std::string color):model_path_(model_path),color_type(color){
     compiled_model=ie.compile_model(model_path,"CPU");
     infer_request=compiled_model.create_infer_request();
@@ -12,6 +15,15 @@ Detector_model::Detector_model(const std::string model_path,const std::string co
     num_channels=tensor_shape[1];
     input_h=tensor_shape[2];
     input_w=tensor_shape[3];
+    //动态调参
+    config_server_.setCallback([this](const ft_bringup::ModelDetectorConfig&config,uint32_t){
+        COLOR_SCORE=config.color_score;
+        ARMOR_SCORE=config.armor_score;
+        SCOR_THRESHOD=config.score_threshod;
+        NMS_THRESHOD=config.nms_threshod;
+        SMALL_MIN_RATIO=config.small_min_spacing_ratio;
+        SMALL_MAX_RATIO=config.small_max_spacing_ratio;
+    });
 }
 
 cv::Mat Detector_model::process_img(cv::Mat&img){
@@ -134,8 +146,24 @@ void Detector_model::parse_datas(){
         Armor armor;
         armor.left_light=left_info;
         armor.right_light=right_info;
-        //先默认为小
-        armor.is_large=false;
+        //判断大小装甲板
+        // 两侧长度
+        left_info.length = cv::norm(left_info.bottom - left_info.top);
+        right_info.length = cv::norm(right_info.bottom - right_info.top);
+
+        // 两侧中心
+        left_info.center =(left_info.top + left_info.bottom) * 0.5f;
+        right_info.center =(right_info.top + right_info.bottom) * 0.5f;
+
+        const float mean_length =(left_info.length + right_info.length) * 0.5f;
+        const float dx =right_info.center.x - left_info.center.x;
+        const float spacing_ratio = dx / mean_length;
+
+
+        if (spacing_ratio >= SMALL_MIN_RATIO &&spacing_ratio <= SMALL_MAX_RATIO){
+            armor.is_large = false;
+        }
+        else armor.is_large = true;
         armor.color = (armors[i].color_index == 0)? TargetColor::BLUE: TargetColor::RED;
         actual_armors.push_back(armor);
     }

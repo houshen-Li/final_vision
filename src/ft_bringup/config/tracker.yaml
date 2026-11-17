@@ -9,7 +9,7 @@ max_match_distance: 0.5
 lost_timeout: 0.5
 
 # 位置测量标准差，米
-measurement_std: 0.03
+measurement_std: 0.00639
 
 # 模型中的加速度标准差，米/秒²
 acceleration_std: 3.0

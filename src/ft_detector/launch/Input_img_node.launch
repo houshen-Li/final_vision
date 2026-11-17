@@ -1,22 +1,23 @@
 <launch>
     <!--使用rosbag发布时间-->
     <param name="/use_sim_time" value="true"/>
-    <arg name="camera_info_topic" default="/hk_camera/camera_info"/>
-    <arg name="image_topic" default="/hk_camera/image_raw"/>
     <arg name="color_type" default="red"/>
+    <arg name="use_model" default="true"/>
 
     <node pkg="ft_detector" type="Input_img_node" name="Input_img_node" output="screen">
-        <param name="camera_info_topic" value="$(arg camera_info_topic)"/>
-        <param name="image_topic" value="$(arg image_topic)"/>
-        <param name="queue_size" value="1"/>
-        <param name="image_transport" value="compressed"/>
         <param name="color_type" value="$(arg color_type)"/>
+        <param name="use_model" value="$(arg use_model)"/>
         <rosparam command="load" file="$(find ft_bringup)/config/detector.yaml"/>
+        <param name="model_path" value="$(find ft_bringup)/models/armor.onnx"/>
     </node>
 
     <node pkg="ft_tracker" type="tracker_node" name="tracker" output="screen">
         <rosparam command="load" file="$(find ft_bringup)/config/tracker.yaml"/>
     </node>
     <node pkg="rqt_image_view" type="rqt_image_view" name="rqt_image_view" output="screen"/>
-
+    <node pkg="ft_tracker" type="tracker_debug" name="tracker_debug" output="screen"/>
+    <node pkg="rviz" type="rviz" name="rviz" output="screen"/>
+    <node pkg="ft_tracker" type="ekf_track_node" name="ekf_track_node" output="screen">
+        <rosparam command="load" file="$(find ft_bringup)/config/ekf.yaml"/>
+    </node>
 </launch>

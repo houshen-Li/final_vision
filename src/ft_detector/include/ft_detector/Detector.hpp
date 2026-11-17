@@ -3,6 +3,7 @@
 #include<iostream>
 #include<ft_bringup/DetectorConfig.h>
 #include<dynamic_reconfigure/server.h>
+#include<ft_detector/classify_number.hpp>
 enum class TargetColor
 {
     RED,
@@ -37,6 +38,7 @@ private:
     void detect_armor(cv::Mat&img,TargetColor color);
     bool has_white_between(const cv::Mat& white_mask,const LightInfo& left,const LightInfo& right);
     dynamic_reconfigure::Server<ft_bringup::DetectorConfig>config_server_;
+    Classify classify;
 };
 
 
