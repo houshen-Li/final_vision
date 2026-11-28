@@ -1,18 +1,16 @@
 queue_size: 1
 tracker_topic: /ft/detection
 pub_topic: /ft/track
-
 # 检测与预测位置之间允许的最大距离，米
 max_match_distance: 0.5
-
 # 连续未匹配超过此时间，删除轨迹，秒
 lost_timeout: 0.5
-
-# 位置测量标准差，米
-measurement_std: 0.00639
-
+measurement_std_x: 0.1
+measurement_std_y: 0.1
+measurement_std_z: 0.1
 # 模型中的加速度标准差，米/秒²
-acceleration_std: 3.0
-
+acceleration_std_x: 9.0
+acceleration_std_y: 9.0
+acceleration_std_z: 9.0
 # 提前预测时间，秒
 flight_time: 0.1

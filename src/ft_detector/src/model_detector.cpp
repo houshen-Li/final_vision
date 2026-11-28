@@ -3,9 +3,6 @@ double COLOR_SCORE;
 double ARMOR_SCORE;
 double SCOR_THRESHOD;
 double NMS_THRESHOD;
-
-double SMALL_MIN_RATIO;
-double SMALL_MAX_RATIO;
 Detector_model::Detector_model(const std::string model_path,const std::string color):model_path_(model_path),color_type(color){
     compiled_model=ie.compile_model(model_path,"CPU");
     infer_request=compiled_model.create_infer_request();
@@ -21,11 +18,8 @@ Detector_model::Detector_model(const std::string model_path,const std::string co
         ARMOR_SCORE=config.armor_score;
         SCOR_THRESHOD=config.score_threshod;
         NMS_THRESHOD=config.nms_threshod;
-        SMALL_MIN_RATIO=config.small_min_spacing_ratio;
-        SMALL_MAX_RATIO=config.small_max_spacing_ratio;
     });
 }
-
 cv::Mat Detector_model::process_img(cv::Mat&img){
     //图像预处理
     //等比例缩放，保证宽高都不超过画布
@@ -55,7 +49,6 @@ void Detector_model::infer_(cv::Mat&img){
     //转成NCHW
     cv::Mat blob = cv::dnn::blobFromImage(img);
     std::memcpy(input_tensor.data<float>(),blob.ptr<float>(),blob.total() * blob.elemSize());
-
     infer_request.infer();
     //解析结果
     const auto output_tensor=infer_request.get_tensor("output0");
@@ -87,7 +80,6 @@ void Detector_model::infer_(cv::Mat&img){
                 armor_idx=col-4;
             }
         }
-    
         if(color_score<COLOR_SCORE||armor_score<ARMOR_SCORE)continue;
         double x1=static_cast<double>(data[13]-left_)/scale_;
         double y1=static_cast<double>(data[14]-top_)/scale_;
@@ -97,11 +89,9 @@ void Detector_model::infer_(cv::Mat&img){
         double y3=static_cast<double>(data[18]-top_)/scale_;
         double x4=static_cast<double>(data[19]-left_)/scale_;
         double y4=static_cast<double>(data[20]-top_)/scale_;
-
         std::vector<cv::Point2f>polygon={cv::Point2f(x1,y1),cv::Point2f(x2,y2),cv::Point2f(x3,y3),cv::Point2f(x4,y4)};
         cv::Rect box=cv::boundingRect(polygon);
         boxes.push_back(box);
-        
         Armor_model armor;
         armor.color_index=color_idx;
         armor.armor_index=armor_idx;
@@ -110,7 +100,7 @@ void Detector_model::infer_(cv::Mat&img){
         armor.armor_pts[2]=cv::Point2f(x3,y3);
         armor.armor_pts[3]=cv::Point2f(x2,y2);
         temp_armors.push_back(armor);
-        confidences.push_back(armor_score*color_score);
+        confidences.push_back(armor_score*0.5+color_score*0.5);
     }
     //NMS去重
     std::vector<int>indices;
@@ -120,13 +110,12 @@ void Detector_model::infer_(cv::Mat&img){
         armors.push_back(temp_armors[idx]);
     }
 }
-
 void Detector_model::draw(cv::Mat&img){
-    for(auto&a:actual_armors){
-        cv::line(img,a.left_light.top,a.right_light.top,cv::Scalar(0,255,0),2);
-        cv::line(img,a.left_light.bottom,a.right_light.bottom,cv::Scalar(0,255,0),2);
+    for(int i=0;i<actual_armors.size();i++){
+        cv::line(img,actual_armors[i].left_light.top,actual_armors[i].right_light.top,cv::Scalar(0,255,0),2);
+        cv::line(img,actual_armors[i].left_light.bottom,actual_armors[i].right_light.bottom,cv::Scalar(0,255,0),2);
+        cv::putText(img,"armor_"+std::to_string(i+1),actual_armors[i].left_light.top,cv::FONT_HERSHEY_SIMPLEX,0.5,cv::Scalar(0,0,255),1);
     }
-    cv::imshow("show",img);
 }
 void Detector_model::parse_datas(){
     actual_armors.clear();
@@ -146,38 +135,33 @@ void Detector_model::parse_datas(){
         Armor armor;
         armor.left_light=left_info;
         armor.right_light=right_info;
-        //判断大小装甲板
-        // 两侧长度
-        left_info.length = cv::norm(left_info.bottom - left_info.top);
-        right_info.length = cv::norm(right_info.bottom - right_info.top);
-
-        // 两侧中心
-        left_info.center =(left_info.top + left_info.bottom) * 0.5f;
-        right_info.center =(right_info.top + right_info.bottom) * 0.5f;
-
-        const float mean_length =(left_info.length + right_info.length) * 0.5f;
-        const float dx =right_info.center.x - left_info.center.x;
-        const float spacing_ratio = dx / mean_length;
-
-
-        if (spacing_ratio >= SMALL_MIN_RATIO &&spacing_ratio <= SMALL_MAX_RATIO){
-            armor.is_large = false;
-        }
-        else armor.is_large = true;
+        //兵种判断装甲板大小
+        //1为大，其余为小
+        if(armors[i].armor_index==1){
+            armor.is_large=true;
+        } 
+        else armor.is_large=false;
         armor.color = (armors[i].color_index == 0)? TargetColor::BLUE: TargetColor::RED;
         actual_armors.push_back(armor);
     }
 }
 void Detector_model::main_(cv::Mat&img){
+    const auto start = std::chrono::steady_clock::now();
     cv::Mat processed = process_img(img);
     infer_(processed);
     parse_datas();
+    const auto end = std::chrono::steady_clock::now();
+    const double elapsed_ms =std::chrono::duration<double, std::milli>(end - start).count();
+    total_processing_ms_ += elapsed_ms;
+    ++processed_frames_;
+    // 每处理 100 帧输出一次
+    if (processed_frames_ % 100 == 0) {
+        /*std::printf(
+            "Processing: frames=%zu, current=%.2f ms, average=%.2f ms\n",
+            processed_frames_,
+            elapsed_ms,
+            total_processing_ms_ / processed_frames_);*/
+    }
     draw(img);
     
 }
-/*int main(){
-    cv::Mat img=cv::imread("/home/homework/final_vision_ws/sample_2.jpg");
-    Detector_model d("/home/vision_exam/nn_model/armor.onnx","red");
-    d.main_(img);
-    cv::waitKey(0);
-}*/

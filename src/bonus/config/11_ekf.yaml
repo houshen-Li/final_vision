@@ -1,0 +1,27 @@
+radius_1: 0.3
+radius_2: 0.28
+
+min_radius: 0.25
+max_radius: 0.35
+
+initial_height_difference: 0.0
+
+lead_time: 0.1
+lost_timeout: 0.5
+
+position_gate: 0.5
+yaw_gate: 0.45
+
+acceleration_std: 20.0
+angular_acceleration_std: 12.0
+radius_noise_std: 0.02
+height_difference_noise_std: 1.0
+
+measurement_std_x: 4.0
+measurement_std_y: 4.0
+measurement_std_z: 4.0
+measurement_yaw_std: 0.2
+
+initial_center_std: 0.20
+initial_unseen_height_std: 0.15
+initial_radius_std: 0.1

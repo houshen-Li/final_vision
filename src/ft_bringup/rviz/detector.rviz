@@ -6,6 +6,8 @@ Panels:
       Expanded:
         - /Global Options1
         - /Status1
+        - /Grid1
+        - /Marker1
       Splitter Ratio: 0.5
     Tree Height: 555
   - Class: rviz/Selection
@@ -47,7 +49,7 @@ Visualization Manager:
         X: 0
         Y: 0
         Z: 0
-      Plane: XY
+      Plane: XZ
       Plane Cell Count: 10
       Reference Frame: <Fixed Frame>
       Value: true
@@ -64,53 +66,7 @@ Visualization Manager:
           Value: true
         armor_3:
           Value: true
-        armor_4:
-          Value: true
-        armor_5:
-          Value: true
-        armor_6:
-          Value: true
-        base_link:
-          Value: true
-        camera2_optical_frame:
-          Value: true
-        camera_link:
-          Value: true
         camera_optical_frame:
-          Value: true
-        gimbal_imu:
-          Value: true
-        left_back_pivot:
-          Value: true
-        left_back_wheel:
-          Value: true
-        left_friction_wheel:
-          Value: true
-        left_front_pivot:
-          Value: true
-        left_front_wheel:
-          Value: true
-        odom:
-          Value: true
-        pitch:
-          Value: true
-        right_back_pivot:
-          Value: true
-        right_back_wheel:
-          Value: true
-        right_friction_wheel:
-          Value: true
-        right_front_pivot:
-          Value: true
-        right_front_wheel:
-          Value: true
-        supply_frame:
-          Value: true
-        trigger:
-          Value: true
-        wireless_frame:
-          Value: true
-        yaw:
           Value: true
       Marker Alpha: 1
       Marker Scale: 1
@@ -119,58 +75,30 @@ Visualization Manager:
       Show Axes: true
       Show Names: true
       Tree:
-        armor_6:
-          {}
-        odom:
-          base_link:
-            left_back_pivot:
-              left_back_wheel:
-                {}
-            left_front_pivot:
-              left_front_wheel:
-                {}
-            right_back_pivot:
-              right_back_wheel:
-                {}
-            right_front_pivot:
-              right_front_wheel:
-                {}
-            trigger:
-              {}
-            yaw:
-              pitch:
-                camera2_optical_frame:
-                  {}
-                camera_link:
-                  {}
-                camera_optical_frame:
-                  armor_1:
-                    {}
-                  armor_2:
-                    {}
-                  armor_3:
-                    {}
-                  armor_4:
-                    {}
-                  armor_5:
-                    {}
-                gimbal_imu:
-                  {}
-                left_friction_wheel:
-                  {}
-                right_friction_wheel:
-                  {}
-              supply_frame:
-                {}
-              wireless_frame:
-                {}
+        camera_optical_frame:
+          armor_1:
+            {}
+          armor_2:
+            {}
+          armor_3:
+            {}
       Update Interval: 0
+      Value: true
+    - Class: rviz/Marker
+      Enabled: true
+      Marker Topic: /ft/ekf/marker
+      Name: Marker
+      Namespaces:
+        ekf_center: true
+        ekf_current: true
+        ekf_prediction: true
+      Queue Size: 100
       Value: true
   Enabled: true
   Global Options:
     Background Color: 48; 48; 48
     Default Light: true
-    Fixed Frame: odom
+    Fixed Frame: camera_optical_frame
     Frame Rate: 30
   Name: root
   Tools:
@@ -193,8 +121,8 @@ Visualization Manager:
   Value: true
   Views:
     Current:
-      Class: rviz/Orbit
-      Distance: 4.447404861450195
+      Class: rviz/XYOrbit
+      Distance: 5.4971160888671875
       Enable Stereo Rendering:
         Stereo Eye Separation: 0.05999999865889549
         Stereo Focal Distance: 1
@@ -202,17 +130,17 @@ Visualization Manager:
         Value: false
       Field of View: 0.7853981852531433
       Focal Point:
-        X: 0.929344892501831
-        Y: -2.5017709732055664
-        Z: 1.1822619438171387
+        X: 0
+        Y: 0
+        Z: 0
       Focal Shape Fixed Size: true
       Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
       Name: Current View
       Near Clip Distance: 0.009999999776482582
-      Pitch: 0.7303972244262695
+      Pitch: -0.9702036380767822
       Target Frame: <Fixed Frame>
-      Yaw: 1.0453975200653076
+      Yaw: 4.748588562011719
     Saved: ~
 Window Geometry:
   Displays:

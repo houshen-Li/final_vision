@@ -1,33 +1,22 @@
-# 初始旋转半径，单位 m
-# 之前的 EKF 限制范围是 0.12～0.40，因此这里先用 0.25
-radius: 0.3
-
+radius: 0.28
 # 预测提前量，单位 s
-lead_time: 0.25
-
+lead_time: 0.1
 # 丢失超时，单位 s
 lost_timeout: 0.3
-
 # 关联位置门限，单位 m
-position_gate: 0.30
-
+position_gate: 0.6
 # 关联角度门限，单位 rad
 yaw_gate: 0.45
-
 # 平移加速度标准差，单位 m/s²
-acceleration_std: 1.5
-
+acceleration_std: 9.0
 # 角加速度标准差，单位 rad/s²
-angular_acceleration_std: 10.0
-
+angular_acceleration_std: 9.0
 # 半径随机游走噪声标准差，单位 m/√s
 radius_noise_std: 0.02
-
 # 装甲板位置测量标准差，单位 m
 # 对应跟踪坐标系：x 前、y 左、z 上
-measurement_std_x: 0.1
-measurement_std_y: 0.1
-measurement_std_z: 0.15
-
+measurement_std_x: 0.3
+measurement_std_y: 0.3
+measurement_std_z: 0.3
 # 装甲板朝向测量标准差，单位 rad
 measurement_yaw_std: 0.15

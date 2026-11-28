@@ -14,13 +14,13 @@
 #include<ft_detection/DetectionFrame.h>
 #include<ft_detector/model_detector.hpp>
 #include <memory>
+#include <chrono>
 class Input_img{
 public:
     Input_img();
 private:
     //订阅"/hk_camera/camera_info"，读取相机的参数
     void CameraInfoCallback(const sensor_msgs::CameraInfo::ConstPtr&msg);
-
     void ImageCallback(const sensor_msgs::Image::ConstPtr&msg);
     void collect_ft_detection_msg(const geometry_msgs::TransformStamped&tf_msg,ft_detection::Detection&Detection_msg,Armor&armor,int id);
     //发布tf坐标
@@ -33,12 +33,13 @@ private:
     ros::Subscriber camera_info_sub_;
     sensor_msgs::CameraInfoConstPtr camera_info_;
     tf2_ros::TransformBroadcaster tf_broadcaster_;
-
     std::unique_ptr<Detector> detector_;
     std::string color_type;
     PnpSolve pnpsolve_;
     ros::Publisher armor_msg_pub;
     bool model;
     std::unique_ptr<Detector_model> model_detector_;
-    
+    double total_processing_ms_ = 0.0;
+    std::size_t processed_frames_ = 0;
+    std::vector<double> frame_times_ms_;
 };

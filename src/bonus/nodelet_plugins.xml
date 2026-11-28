@@ -1,0 +1,29 @@
+<library path="lib/libvision_nodelets">
+  <class
+      name="bonus/InputImgNodelet"
+      type="vision_nodelet::InputImgNodelet"
+      base_class_type="nodelet::Nodelet">
+    <description>Image detection nodelet</description>
+  </class>
+
+  <class
+      name="bonus/TrackNodelet"
+      type="vision_nodelet::TrackNodelet"
+      base_class_type="nodelet::Nodelet">
+    <description>Tracking visualization nodelet</description>
+  </class>
+
+  <class
+      name="bonus/TrackerNodelet"
+      type="vision_nodelet::TrackerNodelet"
+      base_class_type="nodelet::Nodelet">
+    <description>Translation tracker nodelet</description>
+  </class>
+
+  <class
+      name="bonus/EKFTrackerNodelet"
+      type="vision_nodelet::EKFTrackerNodelet"
+      base_class_type="nodelet::Nodelet">
+    <description>EKF tracker nodelet</description>
+  </class>
+</library>

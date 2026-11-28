@@ -18,7 +18,6 @@ private:
     ros::Subscriber camera_info_sub_;
     visualization_msgs::Marker::ConstPtr marker_;
     sensor_msgs::CameraInfo::ConstPtr camera_info_;
-
     void MarkerCallback(const visualization_msgs::Marker::ConstPtr& msg);
     void CameraInfoCallback(const sensor_msgs::CameraInfo::ConstPtr& msg);  
     void ImageCallback(const sensor_msgs::Image::ConstPtr&msg);

@@ -110,8 +110,8 @@ find_package(OpenVINO REQUIRED COMPONENTS Runtime)
 ## CATKIN_DEPENDS: catkin_packages dependent projects also need
 ## DEPENDS: system dependencies of this project that dependent projects also need
 catkin_package(
-#  INCLUDE_DIRS include
-#  LIBRARIES ft_detector
+  INCLUDE_DIRS include
+  LIBRARIES ft_detector_core
   CATKIN_DEPENDS cv_bridge image_transport roscpp sensor_msgs
 #  DEPENDS system_lib
 )
@@ -132,12 +132,17 @@ include_directories(
 # add_library(${PROJECT_NAME}
 #   src/${PROJECT_NAME}/ft_detector.cpp
 # )
-
+add_library(ft_detector_core SHARED
+  src/Detector.cpp
+  src/PnpSolve.cpp
+  src/model_detector.cpp
+  src/classify_number.cpp
+)
 ## Add cmake target dependencies of the library
 ## as an example, code may need to be generated before libraries
 ## either from message generation or dynamic reconfigure
 # add_dependencies(${PROJECT_NAME} ${${PROJECT_NAME}_EXPORTED_TARGETS} ${catkin_EXPORTED_TARGETS})
-
+add_dependencies(ft_detector_core ${catkin_EXPORTED_TARGETS})
 ## Declare a C++ executable
 ## With catkin_make all packages are built within a single CMake context
 ## The recommended prefix ensures that target names across packages don't collide
@@ -171,7 +176,11 @@ target_link_libraries(Input_img_node
   ${OpenCV_LIBRARIES}
   openvino::runtime
 )
-
+target_link_libraries(ft_detector_core
+  ${catkin_LIBRARIES}
+  ${OpenCV_LIBRARIES}
+  openvino::runtime
+)
 #############
 ## Install ##
 #############

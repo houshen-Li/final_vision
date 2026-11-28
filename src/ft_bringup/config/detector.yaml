@@ -3,41 +3,26 @@ camera_info_topic: "/hk_camera/camera_info"
 image_topic: "/hk_camera/image_raw"
 image_transport: "compressed"
 queue_size: 1
-
 # 检测颜色：red / blue / both
 color_type: "red"
-
 # PnP 模型尺寸，输入单位：mm
-# 注意：使用灯条端点时，宽高应分别对应灯条中心距和灯条长度。
 # 以下仅保留当前代码的数值，需要确认是否与选用的点对应。
 small_w_: 135.0
-small_h_: 55.0
-large_w_: 255.0
-large_h_: 55.0
-is_large: true
-
+small_h_: 60.0
+large_w_: 230.0
+large_h_: 60.0
 # HSV 阈值：[H, S, V]
 hsv:
-  red_lower_1: [0, 100, 100]
-  red_upper_1: [10, 255, 255]
-
-  red_lower_2: [170, 100, 100]
+  red_lower_1: [0, 40, 120]
+  red_upper_1: [35, 255, 255]
+  red_lower_2: [160, 40, 120]
   red_upper_2: [179, 255, 255]
-
-  # 当前代码把黄色也纳入红色候选
-  yellow_lower: [20, 100, 100]
-  yellow_upper: [35, 255, 255]
-
-  blue_lower: [90, 100, 100]
-  blue_upper: [130, 255, 255]
-  #blue_lower: [80, 30, 150]
-  #blue_upper: [120, 255, 255]
-
+  blue_lower: [80, 40, 120]
+  blue_upper: [120, 255, 255]
 # 形态学操作：当前使用矩形核膨胀
 morphology:
   kernel_width: 3
   kernel_height: 7
-
 # 单根灯条筛选
 light:
   min_contour_points: 3       # 轮廓最少点数
@@ -46,7 +31,6 @@ light:
   min_aspect_ratio: 2.0       # 最小长宽比：长 / 宽
   max_aspect_ratio: 15.0      # 最大长宽比
   max_tilt_deg: 30.0          # 偏离竖直方向的最大角度，度            
-
 # 两根灯条配对
 armor:
   min_length_ratio: 0.8       # 短灯条长度 / 长灯条长度

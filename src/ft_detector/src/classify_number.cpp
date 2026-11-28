@@ -4,63 +4,54 @@ int WARP_HEIGHT;
 int WARP_WIDTH;
 float TOP_Y;
 float BOTTOM_Y;
-Classify::Classify(){
-    const std::string model_path="/home/homework/final_vision_ws/src/ft_bringup/models/mlp.onnx";
-    auto model = ie.read_model(model_path);
-    compiled_model=ie.compile_model(model,"CPU");
-    infer_request=compiled_model.create_infer_request();
+Classify::Classify(const std::string model_path){
+    net_=cv::dnn::readNetFromONNX(model_path);
 }
 bool Classify::classify_number(cv::Mat& img, Armor& armor){
     cv::Mat num_img = process_image(img, armor);
     cv::Mat gray,binary,resized;
     cv::cvtColor(num_img, gray, cv::COLOR_BGR2GRAY);
-    cv::resize(gray, resized,cv::Size(28, 20),0, 0, cv::INTER_LINEAR);
-    cv::threshold(gray, binary,0, 255,cv::THRESH_BINARY | cv::THRESH_OTSU);
-    
-    cv::imshow("binary",binary);
-    cv::waitKey(1);
-
-    cv::Mat blob = cv::dnn::blobFromImage(binary,1.0 / 255.0,cv::Size(),cv::Scalar(),false,false,CV_32F);
-    const int nhwc_shape[4]={1,20,28,1};
-    cv::Mat nhwc=blob.reshape(1,4,nhwc_shape);
+    cv::resize(gray, resized,cv::Size(20, 28),0, 0, cv::INTER_LINEAR);
+    cv::threshold(resized, binary,0, 255,cv::THRESH_BINARY | cv::THRESH_OTSU);
     //每次先初始化一遍
     label_idx=0;
-    infer_(nhwc,label_idx);
-    return label_idx != 0;
-}
+    infer_(binary,label_idx);
+    //8为任何都检测不到，负样本
+    if(label_idx==8)return false;
 
-void Classify::infer_(cv::Mat& blob,int&idx)
-{
-    ov::Tensor input = infer_request.get_input_tensor();
-    const size_t bytes = blob.total() * blob.elemSize();
-    std::memcpy(input.data<float>(),blob.ptr<float>(),bytes);
-    infer_request.infer();
-
-    // 后续从输出张量读取分类结果
-    auto output_tensor=infer_request.get_tensor("12");
-    cv::Mat det_output(1,9,CV_32FC1,output_tensor.data<float>());
-    cv::Point maxLoc;
-    double maxVal=0.0;
-    cv::minMaxLoc(det_output,NULL,&maxVal,NULL,&maxLoc);
-    // Softmax：最大分数对应的 exp(max_logit - max_logit) 等于 1
-    cv::Mat exp_scores;
-    cv::exp(det_output - maxVal, exp_scores);
-    const double confidence = 1.0 / cv::sum(exp_scores)[0];
-    if(confidence>=0.35&& maxLoc.x != 8){
-        idx=maxLoc.x+1;
-        std::cout<<confidence<<std::endl;
+    //判断装甲板大小,1为大，其余为小
+    if(label_idx==0){
+        armor.is_large=true;
     }
+    else armor.is_large=false;
+    return true;
+}
+void Classify::infer_(cv::Mat& image,int&idx){
+    cv::Mat blob=image.clone();
+    blob/255.0;
+    cv::dnn::blobFromImage(blob,blob);
+    net_.setInput(blob);
+    cv::Mat outputs=net_.forward();
+    //do softmax
+    float max_prob=*std::max_element(outputs.begin<float>(),outputs.end<float>());
+    cv::Mat softmax_prob;
+    cv::exp(outputs-max_prob,softmax_prob);
+    float sum=static_cast<float>(cv::sum(softmax_prob)[0]);
+    softmax_prob/=sum;
+    double confidence;
+    cv::Point class_id_point;
+    cv::minMaxLoc(softmax_prob.reshape(1,1),nullptr,&confidence,nullptr,&class_id_point);
+    idx=class_id_point.x;
 }
 //透视变换，获取数字
 cv::Mat Classify::process_image(const cv::Mat& img,const Armor& armor){
     // 透视变换后的画布尺寸
-    WARP_HEIGHT = 28;
-    WARP_WIDTH = armor.is_large ? 54 : 32;
-
+    //长为中心距，宽为两个灯条长度的和（先粗略计算）
+    WARP_WIDTH = armor.right_light.center.x-armor.left_light.center.x;
+    WARP_HEIGHT=((armor.left_light.bottom.y-armor.left_light.top.y)+(armor.right_light.bottom.y-armor.right_light.top.y))*0.7;
     // 灯条在画布中的上下位置，保留上下额外区域
-    TOP_Y = 7.0f;
-    BOTTOM_Y = 19.0f;
-
+    TOP_Y = WARP_HEIGHT/4.0f;
+    BOTTOM_Y =WARP_HEIGHT-TOP_Y;
     // 原图坐标，顺序：左上、右上、右下、左下
     const cv::Point2f src_points[4] = {
         armor.left_light.top,
@@ -69,7 +60,7 @@ cv::Mat Classify::process_image(const cv::Mat& img,const Armor& armor){
         armor.left_light.bottom
     };
 
-    // 变换后对应的坐标，顺序必须一致
+    // 变换后对应的坐标
     const cv::Point2f dst_points[4] = {
         {0.0f, TOP_Y},
         {static_cast<float>(WARP_WIDTH - 1), TOP_Y},
@@ -81,8 +72,12 @@ cv::Mat Classify::process_image(const cv::Mat& img,const Armor& armor){
     // 将装甲板拉正
     cv::Mat warped;
     cv::warpPerspective(img,warped,matrix,cv::Size(WARP_WIDTH, WARP_HEIGHT));
-    // 裁剪中央数字区域，宽20、高28
-    const cv::Rect roi((WARP_WIDTH - 20) / 2,0,20,28);
+    // 裁剪中央数字区域
+    cv::Rect roi;
+    roi.x=static_cast<int>(WARP_WIDTH/6.0f);
+    roi.y=0;
+    roi.width=static_cast<int>(WARP_WIDTH/3.0f*2.0);
+    roi.height=WARP_HEIGHT;
     cv::Mat number_image = warped(roi);
     return number_image;
 }

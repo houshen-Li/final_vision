@@ -4,11 +4,7 @@
 #include<ft_bringup/DetectorConfig.h>
 #include<dynamic_reconfigure/server.h>
 #include<ft_detector/classify_number.hpp>
-enum class TargetColor
-{
-    RED,
-    BLUE
-};
+enum class TargetColor{RED,BLUE};
 struct LightInfo{
     cv::Point2f center;
     cv::Point2f top;
@@ -16,17 +12,15 @@ struct LightInfo{
     float length;
     float angle;
 };
-struct Armor
-{
+struct Armor{
     LightInfo left_light;
     LightInfo right_light;
     bool is_large;
     TargetColor color;
 };
-
 class Detector{
 public:
-    Detector();
+    Detector(const std::string&model_path);
     void main_(cv::Mat&img,const std::string color_type);
     std::vector<Armor>armors_;
 private:
@@ -38,7 +32,7 @@ private:
     void detect_armor(cv::Mat&img,TargetColor color);
     bool has_white_between(const cv::Mat& white_mask,const LightInfo& left,const LightInfo& right);
     dynamic_reconfigure::Server<ft_bringup::DetectorConfig>config_server_;
-    Classify classify;
+    std::unique_ptr<Classify> classify;
 };
 
 

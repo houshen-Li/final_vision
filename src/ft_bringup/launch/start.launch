@@ -9,6 +9,7 @@
         <param name="use_model" value="$(arg use_model)"/>
         <rosparam command="load" file="$(find ft_bringup)/config/detector.yaml"/>
         <param name="model_path" value="$(find ft_bringup)/models/armor.onnx"/>
+        <param name="tradition_model_path" value="$(find ft_bringup)/models/mlp.onnx"/>
     </node>
 
     <node pkg="ft_tracker" type="tracker_node" name="tracker" output="screen">
@@ -20,4 +21,9 @@
     <node pkg="ft_tracker" type="ekf_track_node" name="ekf_track_node" output="screen">
         <rosparam command="load" file="$(find ft_bringup)/config/ekf.yaml"/>
     </node>
+
+    <node pkg="bonus" type="11ekf_tracker_node" name="ekf11_tracker_node" output="screen">
+        <rosparam command="load" file="$(find bonus)/config/11_ekf.yaml"/>
+    </node>
+    
 </launch>
