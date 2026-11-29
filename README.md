@@ -34,7 +34,7 @@ $$
 $$
 ### 3.2 Q如何确定：
 - 根据公式，Q是一个6*6矩阵，矩阵为：
-$$
+```math
 Q=
 \begin{bmatrix}
 q_{xy}\frac{\Delta t^4}{4} & 0 & 0 & q_{xy}\frac{\Delta t^3}{2} & 0 & 0 \\
@@ -44,7 +44,7 @@ q_{xy}\frac{\Delta t^3}{2} & 0 & 0 & q_{xy}\Delta t^2 & 0 & 0 \\
 0 & q_{xy}\frac{\Delta t^3}{2} & 0 & 0 & q_{xy}\Delta t^2 & 0 \\
 0 & 0 & q_z\frac{\Delta t^3}{2} & 0 & 0 & q_z\Delta t^2
 \end{bmatrix}
-$$
+```
 - 固定 R，使用同一段 bag，通过 rqt_plot 对比同一目标的测量位置、
 滤波位置和预测位置，调整acceleration_std_x.acceleration_std_y和acceleration_std_z。
 参数过小容易导致运动响应滞后，过大则可能使速度和预测点抖动。
@@ -52,14 +52,14 @@ $$
 
 ### 3.3 R如何确定 
 - 根据公式，R是一个3*3矩阵，矩阵为：
-$$
+```math
 R=
 \begin{bmatrix}
 \sigma_x^2 & 0 & 0 \\
 0 & \sigma_y^2 & 0 \\
 0 & 0 & \sigma_z^2
 \end{bmatrix}
-$$
+```
 - 固定 Q，使用同一段 bag 调整测量标准差,在rviz上进行观察。
 增大测量标准差会降低滤波器对测量的信任，可能使运动响应变慢。
 本次测试中，三个方向均取 0.1 m 时效果较好，因此采用该经验值。

@@ -1,11 +1,14 @@
 <launch>
-  <arg name="use_sim_time" default="false"/>
-  <param name="/use_sim_time" value="$(arg use_sim_time)"/>
+  <arg name="use_sim_time" default="true"/>
+  <arg name="color_type" default="red"/>
+  <arg name="use_model" default="true"/>
   <node pkg="nodelet" type="nodelet" name="vision_manager" args="manager" output="screen"/>
   <node pkg="nodelet" type="nodelet" name="input_img" args="load bonus/InputImgNodelet vision_manager" output="screen">
     <rosparam command="load" file="$(find ft_bringup)/config/detector.yaml"/>
     <param name="model_path" value="$(find ft_bringup)/models/armor.onnx"/>
     <param name="tradition_model_path" value="$(find ft_bringup)/models/mlp.onnx"/>
+    <param name="color_type" value="$(arg color_type)"/>
+    <param name="use_model" value="$(arg use_model)"/>
   </node>
   <node pkg="nodelet" type="nodelet" name="tracker_debug" args="load bonus/TrackNodelet vision_manager" output="screen"/>
   <node pkg="nodelet" type="nodelet" name="tracker" args="load bonus/TrackerNodelet vision_manager" output="screen">
